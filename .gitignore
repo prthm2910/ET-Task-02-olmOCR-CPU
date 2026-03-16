@@ -1,0 +1,7 @@
+# Models (Massive weights ~6GB)
+models/
+*.gguf
+
+# OS
+.DS_Store
+Thumbs.db
