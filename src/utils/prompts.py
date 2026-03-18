@@ -1,0 +1,43 @@
+def get_prompt():
+    """Returns the strict tagging prompt for the PHOTO FORM 6-column mapping."""
+    return (
+        "You are a highly accurate OCR system. Your goal is to convert the 'PHOTO FORM' into a "
+        "structured format that will be mapped into a 6-column Word table. "
+        "Output ONLY the following tags in order:\n\n"
+        "[TITLE] PHOTO FORM\n"
+        "[METADATA] PHOTO ID #: [Value] .TIF\n"
+        "[CONTRIBUTOR] CONTRIBUTOR NAME: [Value]\n"
+        "[BOX_TITLE] Give this photo a TITLE: [Value]\n"
+        "[SECTION_START] WHERE\n"
+        "  [FIELD] Neighborhood: [Value]\n"
+        "  [FIELD] Town/City: [Value]\n"
+        "  [FIELD_LR] State: [Value] | Country: [Value]\n"
+        "  [CHECK] I don't know: [X/ ]\n"
+        "[SECTION_START] WHEN\n"
+        "  [FIELD] Year: [Value]\n"
+        "  [FIELD_LR] Month: [Value] | Day: [Value]\n"
+        "  [CHECK] I don't know: [X/ ]\n"
+        "[SECTION_START] PEOPLE\n"
+        "  [FIELD] 1: [Name]\n"
+        "  [FIELD] 2: [Name]\n"
+        "  [FIELD] 3: [Name]\n"
+        "  [FIELD] 4: [Name]\n"
+        "  [CHECK] I don't know: [X/ ]\n"
+        "[BOX_DESCRIBE] Please DESCRIBE this photo...: [Value]\n"
+        "[BOX_LEARN] Is there anything...: [Value]\n"
+        "[FOOTER] Reviewer #1 Initials: [Value] | Reviewer #2 Initials: [Value] | Event #: [Value]\n\n"
+        "### RULES:\n"
+        "- [FIELD_LR] is for side-by-side fields (Left | Right).\n"
+        "- [CHECK] is MUST be [X] if checked, [ ] if empty.\n"
+        "- NO additional text. ONLY the tags."
+    )
+
+def get_general_prompt():
+    """Returns the official olmOCR prompt for open-ended formatting strictly using Markdown."""
+    return (
+        "You are a highly capable OCR text extraction system. Your task is to perfectly transcribe the provided image. "
+        "Preserve the original formatting, including paragraphs, lists, math, and tables. "
+        "Do not output anything besides the exact text present in the image. "
+        "IMPORTANT: You MUST output strictly in raw Markdown formatting. Do NOT use HTML tags for tables or any other formatting. "
+        "CRITICAL: Do NOT truncate, summarize, or skip any words. Extract every single word and sentence exactly as written."
+    )
