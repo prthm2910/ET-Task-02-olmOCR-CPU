@@ -11,6 +11,8 @@ __pycache__/
 core/__pycache__/
 utils/__pycache__/
 *.py[cod]
+*.pyc
+*.cpython-*.pyc
 
 # Streamlit Local Configs
 .streamlit/
