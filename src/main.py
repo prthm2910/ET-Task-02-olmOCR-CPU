@@ -10,13 +10,16 @@ from src.core.engine import OlmOCREngine
 from src.core.inference import run_ocr_inference
 from src.utils.image import encode_image
 from src.utils.tracking import ResourceMonitor
+from src.utils.exporter import export_to_docx
+
+import argparse
 
 def main(image_path_str: str):
     """
     Main orchestration function for running local olmOCR inference 
     and automatically saving the Markdown output to data/output.
     """
-    print("--- Starting olmOCR Script ---\n")
+    print(f"--- Starting olmOCR Script (CPU Mode) ---\n")
     
     # 1. Validate Input
     image_path = Path(image_path_str)
@@ -54,18 +57,11 @@ def main(image_path_str: str):
     total_elapsed = time.time() - global_start_time
     monitor.stop_and_report(total_time=total_elapsed, inference_time=inference_elapsed)
     
-    # 7. Auto-save the results to file
-    base_name = image_path.stem
-    output_filename = f"{base_name}-Output.txt"
-    output_path = Path("data/output") / output_filename
-    
-    # Ensure the output directory exists
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    
-    with open(output_path, "w", encoding="utf-8") as f:
-        f.write(markdown_result)
+    # 7. Auto-save the results via Modular Exporter
+    docx_path = export_to_docx(markdown_result, image_path_str)
         
-    print(f"SUCCESS: Result saved to {output_path}")
+    print(f"SUCCESS: Result saved to:")
+    print(f"      - {docx_path}")
 
 if __name__ == "__main__":
     # If a file is passed as an argument use that, otherwise default to the showcase layout handling
@@ -73,6 +69,6 @@ if __name__ == "__main__":
         target_file = sys.argv[1]
     else:
         # Default test image provided by user
-        target_file = "ENTER_YOUR_IMAGE_PATH_HERE"
+        target_file = r"data/input/Handwritten_Tabular_Form.png"
         
     main(target_file)

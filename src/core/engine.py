@@ -11,10 +11,12 @@ class OlmOCREngine:
         """
         Initializes the OCR Engine by downloading (or loading cached) GGUF weights 
         and the Vision projection model from Hugging Face Hub.
+        
+        Note: This engine is optimized for CPU-only execution.
         """
         self.models_dir = models_dir
         
-        print("[1/4] Initializing Vision Handler with mmproj...")
+        print("[1/4] Initializing Vision Handler (CPU Mode)...")
         start_time = time.time()
         
         mmproj_path = hf_hub_download(
@@ -35,9 +37,10 @@ class OlmOCREngine:
             filename="allenai_olmOCR-2-7B-1025-Q4_K_M.gguf",
             local_dir=self.models_dir,
             chat_handler=self.chat_handler,
-            n_ctx=4096,
+            n_ctx=8192,
             n_threads=16, # Set Threads According to your CPU Cores
-            logits_all=True
+            logits_all=False,
+            flash_attn=True
         )
         
         elapsed = time.time() - model_start_time
