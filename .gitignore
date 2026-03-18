@@ -16,3 +16,7 @@ utils/__pycache__/
 
 # Streamlit Local Configs
 .streamlit/
+
+# Generated Data Outputs
+data/output/*
+!data/output/.gitkeep
