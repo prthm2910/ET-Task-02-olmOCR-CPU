@@ -6,20 +6,11 @@ models/
 .DS_Store
 Thumbs.db
 
-# Environments
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-.env
-
 # Python Caches
 __pycache__/
+core/__pycache__/
+utils/__pycache__/
 *.py[cod]
-*$py.class
-*.egg-info/
-*.egg
 
 # Streamlit Local Configs
 .streamlit/
