@@ -6,7 +6,7 @@ from pathlib import Path
 # Need to ensure the root directory is in the path to import src modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.core.engine import OlmOCREngine
+from src.core.engine import OCREngine
 from src.core.inference import run_ocr_inference
 from src.utils.image import encode_image
 from src.utils.tracking import ResourceMonitor
@@ -35,7 +35,7 @@ def main(image_path_str: str):
     
     # 3. Initialize the Engine
     # This automatically downloads/loads the 6GB required GGUF weights
-    engine = OlmOCREngine(models_dir="models")
+    engine = OCREngine(models_dir="models")
     
     # 4. Prepare the Image
     print(f"[3/4] Encoding target image: '{image_path_str}'...")

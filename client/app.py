@@ -13,7 +13,7 @@ from streamlit.runtime.scriptrunner import add_script_run_ctx, get_script_run_ct
 # Ensure the root directory is in the path to import src modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.core.engine import OlmOCREngine
+from src.core.engine import OCREngine
 from src.core.inference import run_ocr_inference
 from src.utils.prompts import get_prompt, get_general_prompt
 from src.utils.exporter import export_to_docx
@@ -28,8 +28,8 @@ except OSError:
 # Cache the heavy OlmOCR engine so it only loads once per session (saves ~1 minute of RAM loading)
 @st.cache_resource
 def load_engine():
-    st.info("Initializing 6.5GB OCR Engine... (This happens only once)")
-    return OlmOCREngine(models_dir="models")
+    st.info("Initializing Heavy OCR Backend... (This happens only once)")
+    return OCREngine(models_dir="models")
 
 engine = load_engine()
 
