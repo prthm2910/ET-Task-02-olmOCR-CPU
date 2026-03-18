@@ -1,7 +1,25 @@
-# Models (Massive weights ~6GB)
+# Models (Massive weights ~6.5GB)
 models/
 *.gguf
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Environments
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.env
+
+# Python Caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+
+# Streamlit Local Configs
+.streamlit/
