@@ -39,4 +39,6 @@ Place your input images in `data/input/` and run the script:
 python src/main.py data/input/your-image.jpg
 ```
 
-The Markdown result will be automatically saved to `data/output/<your-image>-Output.txt`.
+### Output
+The system will automatically generate a professionally formatted result file in the `data/output/` directory:
+- **`<your-image>-Output.docx`**: A professional Microsoft Word document (specifically optimized for structured **Health Intake Forms**).
