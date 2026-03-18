@@ -20,3 +20,6 @@ utils/__pycache__/
 # Generated Data Outputs
 data/output/*
 !data/output/.gitkeep
+
+# .env file
+.env
