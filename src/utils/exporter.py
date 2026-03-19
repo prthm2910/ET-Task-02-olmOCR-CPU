@@ -6,6 +6,7 @@ from docx.shared import Pt, Inches
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 import pypandoc
 import markdownify
+from src.utils.formatter import repair_markdown_table
 
 def export_to_docx(content, input_path, mode, output_dir="data/output"):
     """
@@ -20,6 +21,8 @@ def export_to_docx(content, input_path, mode, output_dir="data/output"):
     
     if mode == "General":
         md_content = markdownify.markdownify(content, heading_style="ATX")
+        # Repair broken tables to ensure correct column matching for docx
+        md_content = repair_markdown_table(md_content)
         pypandoc.convert_text(md_content, 'docx', format='md', outputfile=str(output_path))
         return output_path
 

@@ -18,6 +18,7 @@ from src.core.inference import run_ocr_inference
 from src.utils.prompts import get_photo_form_prompt, get_health_form_prompt, get_general_prompt
 from src.utils.exporter import export_to_docx
 from src.utils.renderer import parse_tags_to_html
+from src.utils.formatter import repair_markdown_table
 from src.utils.image import encode_image
 from src.utils.downloader import check_models, download_models
 
@@ -126,6 +127,8 @@ if uploaded_file is not None:
             if mode == "General":
                 # Ensure any accidental HTML is converted to Markdown
                 raw_text = markdownify.markdownify(raw_text, heading_style="ATX")
+                # Repair broken tables to ensure correct column rendering
+                raw_text = repair_markdown_table(raw_text)
             
             # Centralized Export Path (Pass the original filename for correct naming)
             final_path = export_to_docx(raw_text, uploaded_file.name, mode=mode)

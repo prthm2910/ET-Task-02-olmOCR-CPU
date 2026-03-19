@@ -62,6 +62,8 @@ def main():
     if mode == "General":
         import markdownify
         markdown_result = markdownify.markdownify(markdown_result, heading_style="ATX")
+        from src.utils.formatter import repair_markdown_table
+        markdown_result = repair_markdown_table(markdown_result)
     inference_elapsed = time.time() - inference_start_time
     
     # 7. Stop Tracking and Output Results to Console
