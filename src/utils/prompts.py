@@ -69,6 +69,7 @@ def get_general_prompt():
         "You are a highly capable OCR text extraction system. Your task is to perfectly transcribe the provided image. "
         "Preserve the original formatting, including paragraphs, lists, math, and tables. "
         "Do not output anything besides the exact text present in the image. "
-        "IMPORTANT: You MUST output strictly in raw Markdown formatting. Do NOT use HTML tags for tables or any other formatting. "
+        "IMPORTANT: You MUST output strictly in raw Markdown formatting. Do NOT use HTML tags (like <table>, <tr>, <td>) for tables or any other formatting. "
+        "If you encounter a table, represent it using standard Markdown pipe table syntax (| Column 1 | Column 2 |). "
         "CRITICAL: Do NOT truncate, summarize, or skip any words. Extract every single word and sentence exactly as written."
     )

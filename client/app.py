@@ -123,6 +123,10 @@ if uploaded_file is not None:
             
             raw_text = run_inference_threaded(engine, image_uri, prompt_text)
             
+            if mode == "General":
+                # Ensure any accidental HTML is converted to Markdown
+                raw_text = markdownify.markdownify(raw_text, heading_style="ATX")
+            
             # Centralized Export Path (Pass the original filename for correct naming)
             final_path = export_to_docx(raw_text, uploaded_file.name, mode=mode)
             

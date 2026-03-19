@@ -59,6 +59,9 @@ def main():
     # 6. Run the Llama OCR Generation
     inference_start_time = time.time()
     markdown_result = run_ocr_inference(engine, image_uri, prompt_text=prompt_text)
+    if mode == "General":
+        import markdownify
+        markdown_result = markdownify.markdownify(markdown_result, heading_style="ATX")
     inference_elapsed = time.time() - inference_start_time
     
     # 7. Stop Tracking and Output Results to Console
