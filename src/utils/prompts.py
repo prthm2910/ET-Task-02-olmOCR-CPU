@@ -1,4 +1,4 @@
-def get_prompt():
+def get_photo_form_prompt():
     """Returns the strict tagging prompt for the PHOTO FORM 6-column mapping."""
     return (
         "You are a highly accurate OCR system. Your goal is to convert the 'PHOTO FORM' into a "
@@ -29,6 +29,37 @@ def get_prompt():
         "### RULES:\n"
         "- [FIELD_LR] is for side-by-side fields (Left | Right).\n"
         "- [CHECK] is MUST be [X] if checked, [ ] if empty.\n"
+        "- NO additional text. ONLY the tags."
+    )
+
+def get_health_form_prompt():
+    """Returns the strict tagging prompt for the HEALTH INTAKE FORM."""
+    print("DEBUG: Loading Health Form Prompt from src/utils/prompts.py")
+    return (
+        "You are a highly accurate OCR system. Your goal is to convert the 'HEALTH INTAKE FORM' into a "
+        "structured format that will be mapped into a 6-column Word table. "
+        "Output ONLY the following tags in order:\n\n"
+        "[TITLE] HEALTH INTAKE FORM\n"
+        "[METADATA] Date: [Value]\n"
+        "[SECTION_START] PATIENT INFORMATION\n"
+        "  [FIELD] Name: [Value]\n"
+        "  [FIELD] DOB: [Value]\n"
+        "  [FIELD] Address: [Value]\n"
+        "  [FIELD_LR] City: [Value] | State: [Value]\n"
+        "  [FIELD_LR] Zip: [Value] | Gender: [Value]\n"
+        "  [FIELD] Email: [Value]\n"
+        "  [FIELD] Phone #: [Value]\n"
+        "  [FIELD] Marital Status: [Value]\n"
+        "  [FIELD] Occupation: [Value]\n"
+        "  [FIELD] Referred By: [Value]\n"
+        "[SECTION_START] EMERGENCY CONTACT\n"
+        "  [FIELD] Name: [Value]\n"
+        "  [FIELD] Phone: [Value]\n"
+        "[BOX_DESCRIBE] Describe your medical concerns (symptoms, diagnoses, etc): [Value]\n"
+        "[BOX_LEARN] Are you currently taking any medication? (If yes, please describe): [Value]\n"
+        "[FOOTER] Confidential Health Profile\n\n"
+        "### RULES:\n"
+        "- [FIELD_LR] is for side-by-side fields (Left | Right).\n"
         "- NO additional text. ONLY the tags."
     )
 
