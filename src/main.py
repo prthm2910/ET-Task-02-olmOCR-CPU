@@ -2,6 +2,7 @@ import sys
 import os
 import time
 from pathlib import Path
+import argparse
 
 # Need to ensure the root directory is in the path to import src modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -11,15 +12,22 @@ from src.core.inference import run_ocr_inference
 from src.utils.image import encode_image
 from src.utils.tracking import ResourceMonitor
 from src.utils.exporter import export_to_docx
+from src.utils.prompts import get_photo_form_prompt, get_health_form_prompt, get_general_prompt
 
-import argparse
+def main():
+    """
+    Main orchestration function for running local olmOCR inference.
+    """
+    parser = argparse.ArgumentParser(description="olmOCR CLI - OCR Digitization Tool")
+    parser.add_argument("image_path", nargs="?", default=r"data/input/Photo_Form/Photo_Form_001.png", help="Path to the image file")
+    parser.add_argument("--mode", choices=["Photo_Form", "Health_Form", "General"], default="Photo_Form", help="Processing mode (default: Photo_Form)")
+    args = parser.parse_args()
 
-def main(image_path_str: str):
-    """
-    Main orchestration function for running local olmOCR inference 
-    and automatically saving the Markdown output to data/output.
-    """
-    print(f"--- Starting olmOCR Script (CPU Mode) ---\n")
+    image_path_str = args.image_path
+    mode = args.mode
+
+    print(f"--- Starting olmOCR Script (CPU Mode) ---")
+    print(f"Mode: {mode}\n")
     
     # 1. Validate Input
     image_path = Path(image_path_str)
@@ -34,41 +42,40 @@ def main(image_path_str: str):
     monitor.start()
     
     # 3. Initialize the Engine
-    # This automatically downloads/loads the 6GB required GGUF weights
     engine = OCREngine(models_dir="models")
     
     # 4. Prepare the Image
     print(f"[3/4] Encoding target image: '{image_path_str}'...")
     image_uri = encode_image(image_path_str)
-    print("      Image successfully encoded to base64 data URI.\n")
     
-    # 5. Run the Llama OCR Generation
+    # 5. Determine Prompt
+    if mode == "Photo_Form":
+        prompt_text = get_photo_form_prompt()
+    elif mode == "Health_Form":
+        prompt_text = get_health_form_prompt()
+    else:
+        prompt_text = get_general_prompt()
+
+    # 6. Run the Llama OCR Generation
     inference_start_time = time.time()
-    markdown_result = run_ocr_inference(engine, image_uri)
+    markdown_result = run_ocr_inference(engine, image_uri, prompt_text=prompt_text)
     inference_elapsed = time.time() - inference_start_time
     
-    # 6. Stop Tracking and Output Results to Console
+    # 7. Stop Tracking and Output Results to Console
     print("="*40)
-    print("               OCR RESULT")
+    print(f"               OCR RESULT ({mode})")
     print("="*40)
     print(markdown_result)
-    print("="*40 + "\n\n\n\n\n")
+    print("="*40 + "\n\n")
     
     total_elapsed = time.time() - global_start_time
     monitor.stop_and_report(total_time=total_elapsed, inference_time=inference_elapsed)
     
-    # 7. Auto-save the results via Modular Exporter
-    docx_path = export_to_docx(markdown_result, image_path_str)
+    # 8. Auto-save the results
+    docx_path = export_to_docx(markdown_result, image_path_str, mode=mode)
         
     print(f"SUCCESS: Result saved to:")
     print(f"      - {docx_path}")
 
 if __name__ == "__main__":
-    # If a file is passed as an argument use that, otherwise default to the showcase layout handling
-    if len(sys.argv) > 1:
-        target_file = sys.argv[1]
-    else:
-        # Default test image provided by user
-        target_file = r"data/input/Handwritten_Tabular_Form.png"
-        
-    main(target_file)
+    main()
