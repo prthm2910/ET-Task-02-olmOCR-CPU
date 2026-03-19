@@ -2,10 +2,10 @@ import os
 import time
 from llama_cpp import Llama
 from llama_cpp.llama_chat_format import Qwen25VLChatHandler
-from huggingface_hub import hf_hub_download
 from dotenv import load_dotenv
 
 from src.utils.tracking import format_time
+from src.utils.downloader import check_models, download_models
 
 # Load interchangeable model configuration variables from .env file
 load_dotenv()
@@ -13,28 +13,26 @@ load_dotenv()
 class OCREngine:
     def __init__(self, models_dir="models"):
         """
-        Initializes the generic OCR Engine by downloading (or loading cached) GGUF weights 
-        and the Vision projection model from Hugging Face Hub, utilizing dynamic .env parameters.
-        
-        Note: This engine is optimized for CPU-only execution.
+        Initializes the generic OCR Engine by ensuring GGUF weights 
+        and the Vision projection model are available locally.
         """
         self.models_dir = models_dir
         
-        # Ingest dynamic backend paths from external .env
-        mmproj_repo = os.getenv("MMPROJ_REPO_ID", "unsloth/Qwen2.5-VL-7B-Instruct-GGUF")
-        mmproj_file = os.getenv("MMPROJ_FILENAME", "mmproj-F16.gguf")
-        
-        model_repo = os.getenv("MODEL_REPO_ID", "bartowski/allenai_olmOCR-2-7B-1025-GGUF")
-        model_file = os.getenv("MODEL_FILENAME", "allenai_olmOCR-2-7B-1025-Q4_K_M.gguf")
+        # 1. Ensure models are available
+        exists, missing = check_models(self.models_dir)
+        if not exists:
+            print(f"[!] Some models are missing: {missing}. Downloading now...")
+            download_models(self.models_dir)
+            
+        # 2. Re-verify and get filenames (names might be dynamic from .env)
+        from src.utils.downloader import get_model_config
+        config = get_model_config()
+        mmproj_path = os.path.join(self.models_dir, config["mmproj_file"])
+        model_path = os.path.join(self.models_dir, config["model_file"])
         
         print("[1/4] Initializing Vision Handler (CPU Mode)...")
         start_time = time.time()
         
-        mmproj_path = hf_hub_download(
-            repo_id=mmproj_repo,
-            filename=mmproj_file,
-            local_dir=self.models_dir
-        )
         self.chat_handler = Qwen25VLChatHandler(clip_model_path=mmproj_path)
         
         elapsed = time.time() - start_time
@@ -43,16 +41,16 @@ class OCREngine:
         print("[2/4] Loading the 4-bit Vision Language model on CPU (this may take a while)...")
         model_start_time = time.time()
         
-        self.llm = Llama.from_pretrained(
-            repo_id=model_repo,
-            filename=model_file,
-            local_dir=self.models_dir,
+        self.llm = Llama(
+            model_path=model_path,
             chat_handler=self.chat_handler,
             n_ctx=8192,
             n_threads=16, # Set Threads According to your CPU Cores
             logits_all=False,
-            flash_attn=True
+            # flash_attn=True # Disabled as it can cause issues on some CPUs without AVX2/AVX512 support
         )
+        # Note: In newer llama-cpp-python, from_pretrained is used for HF directly, 
+        # but here we use a local path to the already downloaded file.
         
         elapsed = time.time() - model_start_time
         print(f"      Model loaded in {format_time(elapsed)}.\n")
