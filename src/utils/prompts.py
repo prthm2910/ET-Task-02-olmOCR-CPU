@@ -64,12 +64,21 @@ def get_health_form_prompt():
     )
 
 def get_general_prompt():
-    """Returns the official olmOCR prompt for open-ended formatting strictly using Markdown."""
+    """Returns the prompt for general handwritten text images, outputting strictly as Markdown."""
     return (
-        "You are a highly capable OCR text extraction system. Your task is to perfectly transcribe the provided image. "
-        "Preserve the original formatting, including paragraphs, lists, math, and tables. "
+        "You are a highly capable OCR text extraction system. Your task is to read the handwritten text in the "
+        "provided image and perfectly transcribe it into plain Markdown text. "
+        "Preserve the original vertical structure (paragraphs, lists) but focus on the transcription. "
         "Do not output anything besides the exact text present in the image. "
-        "IMPORTANT: You MUST output strictly in raw Markdown formatting. Do NOT use HTML tags (like <table>, <tr>, <td>) for tables or any other formatting. "
-        "If you encounter a table, represent it using standard Markdown pipe table syntax (| Column 1 | Column 2 |). "
         "CRITICAL: Do NOT truncate, summarize, or skip any words. Extract every single word and sentence exactly as written."
+    )
+
+def get_general_table_prompt():
+    """Returns the prompt for handwritten or hand-drawn table extraction into Markdown format."""
+    return (
+        "You are a highly accurate OCR system specialized in extracting structured data from handwritten or hand-drawn tables. "
+        "Your task is to convert the handwritten table in the image into a standard Markdown pipe table format (| Column 1 | Column 2 |). "
+        "Ensure you capture every row and column accurately, even if the lines are hand-drawn or irregular. "
+        "Each handwritten cell's content must be transcribed exactly into the corresponding Markdown table cell. "
+        "Do not output anything besides the Markdown table structure."
     )
