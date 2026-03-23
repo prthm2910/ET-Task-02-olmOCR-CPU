@@ -19,7 +19,7 @@ def export_to_docx(content, input_path, mode, output_dir="data/output"):
     output_path = final_output_dir / f"{base_name}-Output.docx"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     
-    if mode == "General":
+    if mode in ["General", "General Table"]:
         md_content = markdownify.markdownify(content, heading_style="ATX")
         # Repair broken tables to ensure correct column matching for docx
         md_content = repair_markdown_table(md_content)
