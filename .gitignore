@@ -23,3 +23,8 @@ data/output/*
 
 # .env file
 .env
+
+tasks/
+.planning/
+.code-review-graph/
+tests/
