@@ -1,0 +1,40 @@
+import os
+import requests
+import base64
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class NvidiaEngine:
+    def __init__(self):
+        self.api_key = os.getenv("NVIDIA_API_KEY")
+        self.model_name = os.getenv("NVIDIA_MODEL_NAME")
+        self.invoke_url = os.getenv("NVIDIA_INVOKE_URL")
+        
+        if not self.api_key:
+            raise ValueError("NVIDIA_API_KEY not found in environment variables.")
+
+    def create_chat_completion(self, messages):
+        """
+        Sends a request to NVIDIA's NIM API following the OpenAI specification.
+        """
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Accept": "application/json"
+        }
+        
+        # Adjust messages if needed (e.g. ensuring base64 format is correct)
+        payload = {
+            "model": self.model_name,
+            "messages": messages,
+            "max_tokens": 4096,
+            "temperature": 0.2,
+            "top_p": 0.7
+        }
+        
+        response = requests.post(self.invoke_url, headers=headers, json=payload)
+        
+        if response.status_code != 200:
+            raise Exception(f"NVIDIA API Error: {response.status_code} - {response.text}")
+            
+        return response.json()
