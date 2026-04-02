@@ -21,8 +21,12 @@ def parse_tags_to_html(raw_text, mode):
             if i == 0:
                 section_html += f'<td rowspan="{rowspan}" style="font-weight:bold; padding:12px; vertical-align: top; background-color: transparent !important; color: inherit !important; border: 1px solid rgba(255,255,255,0.1);">{section_name}</td>'
             section_html += row['cells']
-            if i == 0 and 'checkbox' in row:
-                section_html += f'<td rowspan="{rowspan}" style="text-align:center; padding:12px; vertical-align: middle; border: 1px solid rgba(255,255,255,0.1);">{row["checkbox"]}</td>'
+            if i == 0:
+                if 'checkbox' in row:
+                    section_html += f'<td rowspan="{rowspan}" style="text-align:center; padding:12px; vertical-align: middle; border: 1px solid rgba(255,255,255,0.1);">{row["checkbox"]}</td>'
+                else:
+                    # Ensure the 6th column is always present for correct table structure.
+                    section_html += f'<td rowspan="{rowspan}" style="border: 1px solid rgba(255,255,255,0.1);"></td>'
             section_html += "</tr>"
         return section_html
 
