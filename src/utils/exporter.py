@@ -58,6 +58,14 @@ def export_to_docx(content, input_path, mode, output_dir="data/output"):
         line = line.strip()
         if not line: continue
 
+        # Normalization: Convert Markdown **TAG** to [TAG] for uniform processing
+        # 1. Handle explicit tags in bold: **FIELD** -> [FIELD]
+        line = re.sub(r'^\s*\*\*(TITLE|SECTION_START|FIELD|FIELD_LR|CHECK|BOX_TITLE|BOX_DESCRIBE|BOX_LEARN|FOOTER|METADATA|CONTRIBUTOR)\*\*', r'[\1]', line, flags=re.IGNORECASE)
+        # 2. Handle implicit fields in bold: **Name**: Value -> [FIELD] Name: Value
+        line = re.sub(r'^\s*\*\*(.*?)\*\*:', r'[FIELD] \1:', line)
+        # 3. Handle remaining bold wrappers: **[TAG]** -> [TAG]
+        line = re.sub(r'^\s*\*\*(\[.*?\])\*\*', r'\1', line)
+
         if line.startswith("[TITLE]"):
             cells = add_row()
             merged = cells[0].merge(cells[5])
@@ -180,6 +188,11 @@ def export_to_docx(content, input_path, mode, output_dir="data/output"):
             for run in merged.paragraphs[0].runs:
                 run.italic = True
                 run.font.size = Pt(10)
+
+    # VALIDATION: If no rows were added to the table (besides header logic if any)
+    if row_idx == -1 and mode not in ["General", "General Table"]:
+        print(f"[DEBUG] FAILED: No structured tags found in content for docx export.")
+        return None
 
     doc.save(output_path)
     return output_path

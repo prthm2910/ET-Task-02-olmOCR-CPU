@@ -14,6 +14,7 @@ from streamlit.runtime.scriptrunner import add_script_run_ctx, get_script_run_ct
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.core.engine import OCREngine
+from src.core.nvidia_engine import NvidiaEngine
 from src.core.inference import run_ocr_inference
 from src.utils.prompts import get_photo_form_prompt, get_health_form_prompt, get_general_prompt, get_general_table_prompt
 from src.utils.exporter import export_to_docx
@@ -30,7 +31,7 @@ except OSError:
 
 # Cache the heavy OCR engine so it only loads once per session
 @st.cache_resource
-def load_engine():
+def load_local_engine():
     # 1. Check if models are missing
     exists, missing = check_models("models")
     if not exists:
@@ -47,7 +48,12 @@ def load_engine():
     msg.empty()
     return engine
 
-engine = load_engine()
+def load_nvidia_engine():
+    try:
+        return NvidiaEngine()
+    except ValueError as e:
+        st.error(f"❌ Configuration Error: {e}")
+        return None
 
 # --- Threaded Live Timer Execution ---
 def run_inference_threaded(engine, image_uri, prompt_text):
@@ -88,6 +94,7 @@ def run_inference_threaded(engine, image_uri, prompt_text):
 st.set_page_config(layout="wide")
 st.title("🏥 Multi-Form OCR Digitizer")
 # --- UI Control Section at Top ---
+model_choice = st.radio("Select OCR Model:", ["olmOCR (Local GGUF)", "Llama-4-Scout (NVIDIA API)"], horizontal=True)
 mode = st.radio("Select Processing mode:", ["Photo_Form", "Health_Form", "General", "General Table"], horizontal=True)
 
 uploaded_file = st.file_uploader("Upload Document Image", type=["png", "jpg", "jpeg", "tif", "tiff"])
@@ -110,7 +117,7 @@ if uploaded_file is not None:
 
     st.divider()
 
-    run_pressed = st.button("🚀 Run OCR Extraction", use_container_width=True)
+    run_pressed = st.button("🚀 Run OCR Extraction", width="stretch")
 
     st.divider()
 
@@ -119,17 +126,39 @@ if uploaded_file is not None:
 
     with col1:
         st.subheader("Original Document")
-        st.image(uploaded_file, use_container_width=True)
+        st.image(uploaded_file, width="stretch")
         
     with col2:
         st.subheader("Extraction Result")
         
         if run_pressed:
+            # Clear previous results to prevent showing stale download button during processing
+            st.session_state.extraction_result = None
+            st.session_state.docx_path = None
+            
+            print(f"\n[DEBUG] Starting extraction for: {uploaded_file.name}")
+            print(f"[DEBUG] Model: {model_choice} | Mode: {mode}")
+            
             with tempfile.NamedTemporaryFile(delete=False, suffix=".png") as tf:
                 tf.write(uploaded_file.getbuffer())
                 temp_img_path = tf.name
+            print(f"[DEBUG] Created temporary image at: {temp_img_path}")
 
             try:
+                # 1. Initialize Engine based on choice (Lazy Load)
+                if model_choice == "olmOCR (Local GGUF)":
+                    print("[DEBUG] Loading Local OCREngine...")
+                    engine = load_local_engine()
+                else:
+                    print("[DEBUG] Initializing NVIDIA Engine (API)...")
+                    engine = load_nvidia_engine()
+
+                if engine is None:
+                    print("[DEBUG] FAILED: Engine initialization returned None.")
+                    st.stop()
+                print("[DEBUG] Engine initialized successfully.")
+
+                print("[DEBUG] Encoding image to base64...")
                 image_uri = encode_image(temp_img_path)
                 
                 if mode == "Photo_Form":
@@ -141,23 +170,49 @@ if uploaded_file is not None:
                 else:
                     prompt_text = get_general_prompt()
                 
-                # The timer/spinner will appear here in col2
-                raw_text = run_inference_threaded(engine, image_uri, prompt_text)
+                # Enforce strict tags for Llama model via NVIDIA API
+                if model_choice == "Llama-4-Scout (NVIDIA API)":
+                    prompt_text += "\n\n### CRITICAL: Output ONLY plain [TAGS]. DO NOT USE **BOLD** OR MARKDOWN. Start directly with [TITLE]."
                 
+                print(f"[DEBUG] Prompt text retrieved (Length: {len(prompt_text)})")
+                
+                print("[DEBUG] Starting inference...")
+                start_time = time.time()
+                
+                # Using a standard spinner instead of the complex thread for better reliability in UI rendering
+                with st.spinner("⏳ Model is processing image..."):
+                    raw_text = run_ocr_inference(engine, image_uri, prompt_text)
+                
+                elapsed = time.time() - start_time
+                print(f"[DEBUG] Raw response start: {raw_text[:200]}...")
+                
+                if not raw_text or len(raw_text.strip()) < 10:
+                    print("[DEBUG] FAILED: Empty response.")
+                    st.error("❌ The model returned an empty response.")
+                    st.stop()
+
                 if mode in ["General", "General Table"]:
                     raw_text = markdownify.markdownify(raw_text, heading_style="ATX")
                     raw_text = repair_markdown_table(raw_text)
                 
+                print("[DEBUG] Exporting to .docx...")
                 final_path = export_to_docx(raw_text, uploaded_file.name, mode=mode)
                 
+                # UPDATE SESSION STATE AT THE END TO TRIGGER RE-RENDER
                 st.session_state.extraction_result = raw_text
-                st.session_state.docx_path = final_path
+                st.session_state.docx_path = str(final_path)
+                print(f"[DEBUG] Process complete. Result stored in session state.")
+                
+                # Force a rerun to ensure the columns refresh with the new session state
+                st.rerun()
                     
             except Exception as e:
+                print(f"[DEBUG] CRITICAL ERROR during processing: {str(e)}")
                 st.error(f"Error: {e}")
             finally:
                 if os.path.exists(temp_img_path):
                     os.remove(temp_img_path)
+                    print(f"[DEBUG] Cleaned up temporary image: {temp_img_path}")
         if st.session_state.extraction_result is not None:
             raw_text = st.session_state.extraction_result
             final_path = st.session_state.docx_path
@@ -175,14 +230,17 @@ if uploaded_file is not None:
                 st.text_area("OCR Raw Generated Output", value=raw_text, height=600)
             
             # Download button placed at bottom of result column
-            download_name = f"{uploaded_file.name.split('.')[0]}-Output.docx"
-            with open(final_path, "rb") as f:
-                st.download_button(
-                    label=f"📥 Download {mode} Result (.docx)",
-                    data=f,
-                    file_name=download_name,
-                    mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                    use_container_width=True
-                )
+            if final_path and os.path.exists(final_path):
+                download_name = f"{uploaded_file.name.split('.')[0]}-Output.docx"
+                with open(final_path, "rb") as f:
+                    st.download_button(
+                        label=f"📥 Download {mode} Result (.docx)",
+                        data=f,
+                        file_name=download_name,
+                        mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        width="stretch"
+                    )
+            else:
+                st.warning("⚠️ Word document could not be generated due to formatting issues in the model response.")
         else:
             st.info("Click 'Run OCR Extraction' to generate results.")

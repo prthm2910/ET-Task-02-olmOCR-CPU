@@ -45,9 +45,8 @@ class OCREngine:
             model_path=model_path,
             chat_handler=self.chat_handler,
             n_ctx=8192,
-            n_threads=24, # Set Threads According to your CPU Cores
+            n_threads=12, # Set Threads According to your CPU Cores
             logits_all=False,
-            # flash_attn=True # Disabled as it can cause issues on some CPUs without AVX2/AVX512 support
         )
         # Note: In newer llama-cpp-python, from_pretrained is used for HF directly, 
         # but here we use a local path to the already downloaded file.

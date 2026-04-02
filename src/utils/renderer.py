@@ -31,9 +31,19 @@ def parse_tags_to_html(raw_text, mode):
             section_html += "</tr>"
         return section_html
  
+    import re
+    
     for line in lines:
         line = line.strip()
         if not line: continue
+
+        # Normalization: Convert Markdown **TAG** to [TAG] for uniform processing
+        # 1. Handle explicit tags in bold: **FIELD** -> [FIELD]
+        line = re.sub(r'^\s*\*\*(TITLE|SECTION_START|FIELD|FIELD_LR|CHECK|BOX_TITLE|BOX_DESCRIBE|BOX_LEARN|FOOTER|METADATA|CONTRIBUTOR)\*\*', r'[\1]', line, flags=re.IGNORECASE)
+        # 2. Handle implicit fields in bold: **Name**: Value -> [FIELD] Name: Value
+        line = re.sub(r'^\s*\*\*(.*?)\*\*:', r'[FIELD] \1:', line)
+        # 3. Handle remaining bold wrappers: **[TAG]** -> [TAG]
+        line = re.sub(r'^\s*\*\*(\[.*?\])\*\*', r'\1', line)
         
         if line.startswith("[TITLE]"):
             html += f'<tr><td colspan="6" style="text-align:right; font-weight:bold; font-size:1.25em; padding:16px; border-bottom: 2px solid rgba(255,255,255,0.2);">{line.replace("[TITLE]", "").strip()}</td></tr>'
@@ -50,8 +60,8 @@ def parse_tags_to_html(raw_text, mode):
             html += f'<tr><td style="font-weight:bold; padding:10px; background-color: transparent !important; border: 1px solid rgba(255,255,255,0.1);">{label}</td><td colspan="5" style="padding:10px; border: 1px solid rgba(255,255,255,0.1);">{val}</td></tr>'
             
         elif line.startswith("[SECTION_START]"):
-            if current_section:
-                html += render_section(current_section, section_rows)
+            if section_rows:
+                html += render_section(current_section if current_section else "Information", section_rows)
             
             raw_sec = line.replace("[SECTION_START]", "").strip()
             if mode == "Photo_Form":
@@ -112,5 +122,15 @@ def parse_tags_to_html(raw_text, mode):
     if current_section:
         html += render_section(current_section, section_rows)
         
+    # VALIDATION: If we only have the table header and no rows were actually rendered
+    if html.count("<tr>") <= 1:
+        return f"""
+        <div style="padding: 20px; border: 1px solid #ff4b4b; border-radius: 5px; background-color: rgba(255,75,75,0.1);">
+            <h4 style="color: #ff4b4b; margin-top: 0;">⚠️ Extraction Format Error</h4>
+            <p>The model response did not contain the expected structure. This often happens if the model echoes the prompt or fails to use the required [TAGS].</p>
+            <p><strong>Raw Hint:</strong> {raw_text[:100]}...</p>
+        </div>
+        """
+
     html += '</table>'
     return html
