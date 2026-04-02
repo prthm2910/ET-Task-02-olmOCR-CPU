@@ -30,11 +30,20 @@ def parse_ocr_tags(raw_text, mode):
         elif line.startswith("[CONTRIBUTOR]"):
             blocks.append({"type": "CONTRIBUTOR", "value": line.replace("[CONTRIBUTOR]", "").strip()})
             
-        elif line.startswith("[BOX_TITLE]"):
-            label = "Give this photo a TITLE:" if mode == "Photo_Form" else "Form Title:"
-            val = line.split(":", 1)[1].strip() if ":" in line else line.replace("[BOX_TITLE]", "").strip()
-            blocks.append({"type": "BOX_TITLE", "label": label, "value": val})
-            
+        elif any(line.startswith(tag) for tag in ["[BOX_TITLE]", "[BOX_DESCRIBE]", "[BOX_LEARN]"]):
+            if line.startswith("[BOX_TITLE]"):
+                btype, tag = "BOX_TITLE", "[BOX_TITLE]"
+                label = "Give this photo a TITLE:" if mode == "Photo_Form" else "Form Title:"
+            elif line.startswith("[BOX_DESCRIBE]"):
+                btype, tag = "BOX_DESCRIBE", "[BOX_DESCRIBE]"
+                label = "Please DESCRIBE this photo..." if mode == "Photo_Form" else "Medical Concerns / Symptoms:"
+            else:
+                btype, tag = "BOX_LEARN", "[BOX_LEARN]"
+                label = "Is there anything about this photo..." if mode == "Photo_Form" else "Current Medications:"
+
+            val = line.split(":", 1)[1].strip() if ":" in line else line.replace(tag, "").strip()
+            blocks.append({"type": btype, "label": label, "value": val})
+
         elif line.startswith("[SECTION_START]"):
             raw_sec = line.replace("[SECTION_START]", "").strip()
             label = raw_sec
@@ -63,16 +72,6 @@ def parse_ocr_tags(raw_text, mode):
             status = "[X]" if is_checked else "☐"
             label = line.replace("[CHECK]", "").replace("[X]", "").replace("[ ]", "").strip()
             blocks.append({"type": "CHECK", "is_checked": is_checked, "status": status, "label": label})
-            
-        elif line.startswith("[BOX_DESCRIBE]"):
-            label = "Please DESCRIBE this photo..." if mode == "Photo_Form" else "Medical Concerns / Symptoms:"
-            val = line.split(":", 1)[1].strip() if ":" in line else line.replace("[BOX_DESCRIBE]", "").strip()
-            blocks.append({"type": "BOX_DESCRIBE", "label": label, "value": val})
-            
-        elif line.startswith("[BOX_LEARN]"):
-            label = "Is there anything about this photo..." if mode == "Photo_Form" else "Current Medications:"
-            val = line.split(":", 1)[1].strip() if ":" in line else line.replace("[BOX_LEARN]", "").strip()
-            blocks.append({"type": "BOX_LEARN", "label": label, "value": val})
             
         elif line.startswith("[FOOTER]"):
             blocks.append({"type": "FOOTER", "value": line.replace("[FOOTER]", "").strip()})
