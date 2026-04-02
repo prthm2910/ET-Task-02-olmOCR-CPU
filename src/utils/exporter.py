@@ -1,4 +1,5 @@
 import re
+from src.utils.tag_parser import parse_ocr_tags
 import os
 from pathlib import Path
 from docx import Document
@@ -42,7 +43,7 @@ def export_to_docx(content, input_path, mode, output_dir="data/output"):
     for i, width in enumerate(widths):
         table.columns[i].width = width
 
-    lines = content.split('\n')
+    blocks = parse_ocr_tags(content, mode)
     current_section = None
     row_idx = -1
 
@@ -53,71 +54,54 @@ def export_to_docx(content, input_path, mode, output_dir="data/output"):
 
     section_label_cell = None
     section_check_cell = None
+    current_section_label = None
 
-    for line in lines:
-        line = line.strip()
-        if not line: continue
+    for block in blocks:
+        btype = block["type"]
 
-        # Normalization: Convert Markdown **TAG** to [TAG] for uniform processing
-        # 1. Handle explicit tags in bold: **FIELD** -> [FIELD]
-        line = re.sub(r'^\s*\*\*(TITLE|SECTION_START|FIELD|FIELD_LR|CHECK|BOX_TITLE|BOX_DESCRIBE|BOX_LEARN|FOOTER|METADATA|CONTRIBUTOR)\*\*', r'[\1]', line, flags=re.IGNORECASE)
-        # 2. Handle implicit fields in bold: **Name**: Value -> [FIELD] Name: Value
-        line = re.sub(r'^\s*\*\*(.*?)\*\*:', r'[FIELD] \1:', line)
-        # 3. Handle remaining bold wrappers: **[TAG]** -> [TAG]
-        line = re.sub(r'^\s*\*\*(\[.*?\])\*\*', r'\1', line)
-
-        if line.startswith("[TITLE]"):
+        if btype == "TITLE":
             cells = add_row()
             merged = cells[0].merge(cells[5])
             p = merged.paragraphs[0]
             p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-            run = p.add_run(line.replace("[TITLE]", "").strip())
+            run = p.add_run(block["value"])
             run.bold = True
             run.font.size = Pt(16)
 
-        elif line.startswith("[METADATA]"):
+        elif btype == "METADATA":
             cells = add_row()
             merged = cells[0].merge(cells[5])
-            merged.text = line.replace("[METADATA]", "").strip()
+            merged.text = block["value"]
             merged.paragraphs[0].runs[0].bold = True
 
-        elif line.startswith("[CONTRIBUTOR]"):
+        elif btype == "CONTRIBUTOR":
             cells = add_row()
             merged = cells[0].merge(cells[5])
-            merged.text = line.replace("[CONTRIBUTOR]", "").strip()
+            merged.text = block["value"]
             merged.paragraphs[0].runs[0].bold = True
 
-        elif line.startswith("[BOX_TITLE]"):
+        elif btype == "BOX_TITLE":
             cells = add_row()
-            label = "Give this photo a TITLE:" if mode == "Photo_Form" else "Form Title:"
-            cells[0].text = label
+            cells[0].text = block["label"]
             cells[0].paragraphs[0].runs[0].bold = True
             merged_val = cells[1].merge(cells[5])
-            suffix = "TITLE:" if "TITLE:" in line else "[BOX_TITLE]"
-            merged_val.text = line.split(suffix, 1)[1].strip()
+            merged_val.text = block["value"]
 
-        elif line.startswith("[SECTION_START]"):
-            current_section = line.replace("[SECTION_START]", "").strip()
+        elif btype == "SECTION_START":
+            current_section_label = block["label"]
             section_label_cell = None
             section_check_cell = None
 
-        elif line.startswith("[FIELD]"):
-            if ":" not in line: continue
-            label, val = line.replace("[FIELD]", "").strip().split(":", 1)
+        elif btype == "FIELD":
             cells = add_row()
-            cells[1].text = label.strip() + ":"
+            cells[1].text = block["label"] + ":"
             cells[1].paragraphs[0].runs[0].bold = True
             merged_val = cells[2].merge(cells[4])
-            merged_val.text = val.strip()
+            merged_val.text = block["value"]
 
-            if current_section:
+            if current_section_label:
                 if not section_label_cell:
-                    section_text = current_section
-                    if mode == "Photo_Form":
-                        if current_section == "WHERE": section_text = "WHERE was this photo taken?"
-                        elif current_section == "WHEN": section_text = "WHEN was this photo taken?"
-                        elif current_section == "PEOPLE": section_text = "Name the PEOPLE in this photo:"
-                    cells[0].text = section_text
+                    cells[0].text = current_section_label
                     cells[0].paragraphs[0].runs[0].bold = True
                     section_label_cell = cells[0]
                     section_check_cell = cells[5]
@@ -125,27 +109,21 @@ def export_to_docx(content, input_path, mode, output_dir="data/output"):
                     section_label_cell.merge(cells[0])
                     section_check_cell.merge(cells[5])
 
-        elif line.startswith("[FIELD_LR]"):
-            parts = [p.strip() for p in line.replace("[FIELD_LR]", "").split("|") if ":" in p]
+        elif btype == "FIELD_LR":
             # Chunk parts into pairs (max 2 parts per row for 6-column table)
-            for i in range(0, len(parts), 2):
-                chunk = parts[i:i+2]
+            pairs = block["pairs"]
+            for i in range(0, len(pairs), 2):
+                chunk = pairs[i:i+2]
                 cells = add_row()
-                for idx, part in enumerate(chunk):
-                    label, val = part.split(":", 1)
+                for idx, kv in enumerate(chunk):
                     col_base = 1 if idx == 0 else 3
-                    cells[col_base].text = label.strip() + ":"
+                    cells[col_base].text = kv["label"] + ":"
                     cells[col_base].paragraphs[0].runs[0].bold = True
-                    cells[col_base+1].text = val.strip()
+                    cells[col_base+1].text = kv["value"]
 
-                if current_section:
+                if current_section_label:
                     if not section_label_cell:
-                        section_text = current_section
-                        if mode == "Photo_Form":
-                            if current_section == "WHERE": section_text = "WHERE was this photo taken?"
-                            elif current_section == "WHEN": section_text = "WHEN was this photo taken?"
-                            elif current_section == "PEOPLE": section_text = "Name the PEOPLE in this photo:"
-                        cells[0].text = section_text
+                        cells[0].text = current_section_label
                         cells[0].paragraphs[0].runs[0].bold = True
                         section_label_cell = cells[0]
                         section_check_cell = cells[5]
@@ -153,38 +131,34 @@ def export_to_docx(content, input_path, mode, output_dir="data/output"):
                         section_label_cell.merge(cells[0])
                         section_check_cell.merge(cells[5])
 
-        elif line.startswith("[CHECK]"):
-            status = "[X]" if "[X]" in line else "☐"
-            label = line.replace("[CHECK]", "").replace("[X]", "").replace("[ ]", "").strip()
+        elif btype == "CHECK":
             if section_check_cell:
                 # Append if multiple checks
                 current = section_check_cell.text
-                section_check_cell.text = (current + "\n" if current else "") + f"{status} {label}"
+                section_check_cell.text = (current + "\n" if current else "") + f"{block['status']} {block['label']}"
                 section_check_cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
             else:
-                table.rows[-1].cells[5].text = f"{status}\n{label}"
+                table.rows[-1].cells[5].text = f"{block['status']}\n{block['label']}"
                 table.rows[-1].cells[5].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
 
-        elif line.startswith("[BOX_DESCRIBE]"):
+        elif btype == "BOX_DESCRIBE":
             cells = add_row()
-            label = "Please DESCRIBE this photo..." if mode == "Photo_Form" else "Medical Concerns / Symptoms:"
-            cells[0].text = label
+            cells[0].text = block["label"]
             cells[0].paragraphs[0].runs[0].bold = True
             merged_val = cells[1].merge(cells[5])
-            merged_val.text = line.split(":", 1)[1].strip() if ":" in line else line.replace("[BOX_DESCRIBE]", "").strip()
+            merged_val.text = block["value"]
 
-        elif line.startswith("[BOX_LEARN]"):
+        elif btype == "BOX_LEARN":
             cells = add_row()
-            label = "Is there anything about this photo..." if mode == "Photo_Form" else "Current Medications:"
-            cells[0].text = label
+            cells[0].text = block["label"]
             cells[0].paragraphs[0].runs[0].bold = True
             merged_val = cells[1].merge(cells[5])
-            merged_val.text = line.split(":", 1)[1].strip() if ":" in line else line.replace("[BOX_LEARN]", "").strip()
+            merged_val.text = block["value"]
 
-        elif line.startswith("[FOOTER]"):
+        elif btype == "FOOTER":
             cells = add_row()
             merged = cells[0].merge(cells[5])
-            merged.text = line.replace("[FOOTER]", "").strip()
+            merged.text = block["value"]
             for run in merged.paragraphs[0].runs:
                 run.italic = True
                 run.font.size = Pt(10)
