@@ -160,11 +160,11 @@ if uploaded_file is not None:
                     engine = load_local_engine()
                 else:
                     print("[DEBUG] Initializing NVIDIA Engine (API)...")
-                    if nvidia_model_choice == "Mistral-Large":
-                        nvidia_model_name = "mistralai/mistral-large-3-675b-instruct-2512"
-                    else:
-                        nvidia_model_name = None # Fall back to environment variable for Llama
-                        
+                    model_mapping = {
+                        "Mistral-Large": "mistralai/mistral-large-3-675b-instruct-2512",
+                    }
+                    # For other models like Llama-4-Scout, nvidia_model_name will be None, correctly falling back to the environment variable.
+                    nvidia_model_name = model_mapping.get(nvidia_model_choice)
                     engine = load_nvidia_engine(nvidia_model_name)
 
                 if engine is None:
