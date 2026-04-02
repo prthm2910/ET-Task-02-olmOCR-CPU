@@ -175,18 +175,13 @@ if uploaded_file is not None:
                 print("[DEBUG] Encoding image to base64...")
                 image_uri = encode_image(temp_img_path)
                 
-                if mode == "Photo_Form":
-                    prompt_text = get_photo_form_prompt()
-                elif mode == "Health_Form":
-                    prompt_text = get_health_form_prompt()
-                elif mode == "General Table":
-                    prompt_text = get_general_table_prompt()
-                else:
-                    prompt_text = get_general_prompt()
-                
-                # Enforce strict tags for Llama model via NVIDIA API
-                if model_source == "NVIDIA API" and nvidia_model_choice == "Llama-4-Scout":
-                    prompt_text += "\n\n### CRITICAL: Output ONLY plain [TAGS]. DO NOT USE **BOLD** OR MARKDOWN. Start directly with [TITLE]."
+                prompt_map = {
+                    "Photo_Form": get_photo_form_prompt,
+                    "Health_Form": get_health_form_prompt,
+                    "General Table": get_general_table_prompt,
+                    "General": get_general_prompt
+                }
+                prompt_text = prompt_map.get(mode, get_general_prompt)()
                 
                 print(f"[DEBUG] Prompt text retrieved (Length: {len(prompt_text)})")
                 
