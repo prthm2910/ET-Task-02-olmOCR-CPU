@@ -48,9 +48,9 @@ def load_local_engine():
     msg.empty()
     return engine
 
-def load_nvidia_engine():
+def load_nvidia_engine(model_name=None):
     try:
-        return NvidiaEngine()
+        return NvidiaEngine(model_name=model_name)
     except ValueError as e:
         st.error(f"❌ Configuration Error: {e}")
         return None
@@ -94,7 +94,16 @@ def run_inference_threaded(engine, image_uri, prompt_text):
 st.set_page_config(layout="wide")
 st.title("🏥 Multi-Form OCR Digitizer")
 # --- UI Control Section at Top ---
-model_choice = st.radio("Select OCR Model:", ["olmOCR (Local GGUF)", "Llama-4-Scout (NVIDIA API)"], horizontal=True)
+model_source = st.radio("Select Model Platform:", ["Local GGUF", "NVIDIA API"], horizontal=True)
+
+nvidia_model_choice = None
+if model_source == "NVIDIA API":
+    nvidia_model_choice = st.radio(
+        "Select NVIDIA Model:", 
+        ["Llama-4-Scout", "Mistral-Large"], 
+        horizontal=True
+    )
+
 mode = st.radio("Select Processing mode:", ["Photo_Form", "Health_Form", "General", "General Table"], horizontal=True)
 
 uploaded_file = st.file_uploader("Upload Document Image", type=["png", "jpg", "jpeg", "tif", "tiff"])
@@ -137,7 +146,7 @@ if uploaded_file is not None:
             st.session_state.docx_path = None
             
             print(f"\n[DEBUG] Starting extraction for: {uploaded_file.name}")
-            print(f"[DEBUG] Model: {model_choice} | Mode: {mode}")
+            print(f"[DEBUG] Model Source: {model_source} | Nvidia Model: {nvidia_model_choice} | Mode: {mode}")
             
             with tempfile.NamedTemporaryFile(delete=False, suffix=".png") as tf:
                 tf.write(uploaded_file.getbuffer())
@@ -146,12 +155,17 @@ if uploaded_file is not None:
 
             try:
                 # 1. Initialize Engine based on choice (Lazy Load)
-                if model_choice == "olmOCR (Local GGUF)":
+                if model_source == "Local GGUF":
                     print("[DEBUG] Loading Local OCREngine...")
                     engine = load_local_engine()
                 else:
                     print("[DEBUG] Initializing NVIDIA Engine (API)...")
-                    engine = load_nvidia_engine()
+                    if nvidia_model_choice == "Mistral-Large":
+                        nvidia_model_name = "mistralai/mistral-large-3-675b-instruct-2512"
+                    else:
+                        nvidia_model_name = None # Fall back to environment variable for Llama
+                        
+                    engine = load_nvidia_engine(nvidia_model_name)
 
                 if engine is None:
                     print("[DEBUG] FAILED: Engine initialization returned None.")
@@ -171,7 +185,7 @@ if uploaded_file is not None:
                     prompt_text = get_general_prompt()
                 
                 # Enforce strict tags for Llama model via NVIDIA API
-                if model_choice == "Llama-4-Scout (NVIDIA API)":
+                if model_source == "NVIDIA API" and nvidia_model_choice == "Llama-4-Scout":
                     prompt_text += "\n\n### CRITICAL: Output ONLY plain [TAGS]. DO NOT USE **BOLD** OR MARKDOWN. Start directly with [TITLE]."
                 
                 print(f"[DEBUG] Prompt text retrieved (Length: {len(prompt_text)})")
