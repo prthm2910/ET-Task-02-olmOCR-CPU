@@ -3,6 +3,7 @@ import os
 import time
 from pathlib import Path
 import argparse
+import markdownify
 
 # Need to ensure the root directory is in the path to import src modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -13,6 +14,7 @@ from src.utils.image import encode_image
 from src.utils.tracking import ResourceMonitor
 from src.utils.exporter import export_to_docx
 from src.utils.prompts import get_photo_form_prompt, get_health_form_prompt, get_general_prompt
+from src.utils.formatter import repair_markdown_table
 
 def main():
     """
@@ -60,9 +62,7 @@ def main():
     inference_start_time = time.time()
     markdown_result = run_ocr_inference(engine, image_uri, prompt_text=prompt_text)
     if mode == "General":
-        import markdownify
         markdown_result = markdownify.markdownify(markdown_result, heading_style="ATX")
-        from src.utils.formatter import repair_markdown_table
         markdown_result = repair_markdown_table(markdown_result)
     inference_elapsed = time.time() - inference_start_time
     
