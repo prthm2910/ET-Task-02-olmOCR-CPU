@@ -15,7 +15,7 @@ class NvidiaEngine:
         if not self.api_key:
             raise ValueError("NVIDIA_API_KEY not found in environment variables.")
 
-    def create_chat_completion(self, messages):
+    def create_chat_completion(self, messages, response_format=None):
         """
         Sends a request to NVIDIA's NIM API following the OpenAI specification.
         """
@@ -32,6 +32,9 @@ class NvidiaEngine:
             "temperature": 0.2,
             "top_p": 0.7
         }
+        
+        if response_format:
+            payload["response_format"] = response_format
         
         response = requests.post(self.invoke_url, headers=headers, json=payload)
         

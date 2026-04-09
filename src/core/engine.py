@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 
 from src.utils.tracking import format_time
 from src.utils.downloader import check_models, download_models
+from src.utils.downloader import get_model_config
 
 # Load interchangeable model configuration variables from .env file
 load_dotenv()
@@ -25,7 +26,6 @@ class OCREngine:
             download_models(self.models_dir)
             
         # 2. Re-verify and get filenames (names might be dynamic from .env)
-        from src.utils.downloader import get_model_config
         config = get_model_config()
         mmproj_path = os.path.join(self.models_dir, config["mmproj_file"])
         model_path = os.path.join(self.models_dir, config["model_file"])
@@ -54,6 +54,9 @@ class OCREngine:
         elapsed = time.time() - model_start_time
         print(f"      Model loaded in {format_time(elapsed)}.\n")
 
-    def create_chat_completion(self, messages):
+    def create_chat_completion(self, messages, response_format=None):
         """Pass-through function to the underlying llama.cpp chat engine."""
-        return self.llm.create_chat_completion(messages=messages)
+        kwargs = {"messages": messages}
+        if response_format:
+            kwargs["response_format"] = response_format
+        return self.llm.create_chat_completion(**kwargs)
