@@ -101,7 +101,7 @@ nvidia_model_choice = None
 if model_source == "NVIDIA API":
     nvidia_model_choice = st.radio(
         "Select NVIDIA Model:", 
-        ["Llama-3.2", "Mistral"], 
+        ["LLaMA-3.2", "Mistral"], 
         horizontal=True
     )
 
@@ -162,8 +162,8 @@ if uploaded_file is not None:
                 else:
                     print("[DEBUG] Initializing NVIDIA Engine (API)...")
                     model_mapping = {
-                        "Mistral-Large": "mistralai/mistral-7b-instruct-v0.1",
-                        "Llama-3.2-11B": "meta/llama-3.2-11b-vision-instruct",
+                        "Mistral": "mistralai/mistral-large-3-675b-instruct-2512",
+                        "LLaMA-3.2": "meta/llama-3.2-90b-vision-instruct",
                     }
                     # For other models like Llama-4-Scout, nvidia_model_name will be None, correctly falling back to the environment variable.
                     nvidia_model_name = model_mapping.get(nvidia_model_choice)
@@ -213,8 +213,12 @@ if uploaded_file is not None:
                 if mode in ["General", "General Table"]:
                     import json
                     try:
-                        parsed = json.loads(raw_text)
-                        raw_text = parsed.get("markdown_content", raw_text)
+                        start = raw_text.find('{')
+                        end = raw_text.rfind('}')
+                        if start != -1 and end != -1 and end >= start:
+                            clean_text = raw_text[start:end+1]
+                            parsed = json.loads(clean_text)
+                            raw_text = parsed.get("markdown_content", raw_text)
                     except Exception:
                         pass
                         
