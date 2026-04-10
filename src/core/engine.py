@@ -5,8 +5,7 @@ from llama_cpp.llama_chat_format import Qwen25VLChatHandler
 from dotenv import load_dotenv
 
 from src.utils.tracking import format_time
-from src.utils.downloader import check_models, download_models
-from src.utils.downloader import get_model_config
+from src.utils.downloader import check_models, download_models,get_model_config
 
 # Load interchangeable model configuration variables from .env file
 load_dotenv()
