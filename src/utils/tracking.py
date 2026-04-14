@@ -2,6 +2,9 @@ import time
 import psutil
 import os
 import threading
+import logging
+
+logger = logging.getLogger(__name__)
 
 def format_time(seconds):
     """Formats raw seconds into a human-readable minutes & seconds string."""
@@ -45,11 +48,11 @@ class ResourceMonitor:
 
         avg_cpu = sum(self.cpu_percentages) / len(self.cpu_percentages) if self.cpu_percentages else 0
 
-        print("="*40)
-        print("          SYSTEM RESOURCE USAGE")
-        print("="*40)
-        print(f"      Total Execution Time : {format_time(total_time)}")
-        print(f"      Inference Time Only  : {format_time(inference_time)}")
-        print(f"      Max RAM Used         : {self.max_memory_mb:.2f} MB")
-        print(f"      Average CPU Usage    : {avg_cpu:.2f}%")
-        print("="*40 + "\n")
+        logger.info("="*40)
+        logger.info("          SYSTEM RESOURCE USAGE")
+        logger.info("="*40)
+        logger.info(f"      Total Execution Time : {format_time(total_time)}")
+        logger.info(f"      Inference Time Only  : {format_time(inference_time)}")
+        logger.info(f"      Max RAM Used         : {self.max_memory_mb:.2f} MB")
+        logger.info(f"      Average CPU Usage    : {avg_cpu:.2f}%")
+        logger.info("="*40 + "\n")

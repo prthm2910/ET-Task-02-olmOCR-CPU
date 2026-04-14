@@ -1,7 +1,10 @@
+import logging
 from typing import Union
 from src.core.engine import OCREngine
 from src.core.nvidia_engine import NvidiaEngine
 from src.utils.prompts import get_photo_form_prompt
+
+logger = logging.getLogger(__name__)
 
 MODEL_SPECIFIC_INSTRUCTIONS = {
     "meta/llama-3.2-90b-vision-instruct": "\n\n### CRITICAL: Output ONLY plain [TAGS]. DO NOT USE **BOLD** OR MARKDOWN. Start directly with [TITLE]."
@@ -15,7 +18,7 @@ def run_ocr_inference(engine: Union[OCREngine, NvidiaEngine], image_uri: str, pr
     if prompt_text is None:
         prompt_text = get_photo_form_prompt()
 
-    print("[4/4] Starting OCR inference (Generating text from image)...")
+    logger.info("[4/4] Starting OCR inference (Generating text from image)...")
     
     if isinstance(engine, NvidiaEngine):
         model_name = getattr(engine, "model_name", None)

@@ -1,6 +1,7 @@
 import sys
 import os
 import time
+import logging
 from pathlib import Path
 import argparse
 
@@ -13,6 +14,11 @@ from src.utils.image import encode_image
 from src.utils.tracking import ResourceMonitor
 from src.utils.exporter import export_to_docx
 from src.utils.prompts import get_photo_form_prompt, get_health_form_prompt, get_general_prompt
+from src.utils.logger import setup_logger
+
+# Initialize global logging configuration
+setup_logger()
+logger = logging.getLogger(__name__)
 
 def main():
     """
@@ -26,13 +32,13 @@ def main():
     image_path_str = args.image_path
     mode = args.mode
 
-    print(f"--- Starting olmOCR Script (CPU Mode) ---")
-    print(f"Mode: {mode}\n")
+    logger.info("--- Starting olmOCR Script (CPU Mode) ---")
+    logger.info(f"Mode: {mode}")
     
     # 1. Validate Input
     image_path = Path(image_path_str)
     if not image_path.exists():
-        print(f"ERROR: Could not find image at '{image_path_str}'. Exiting.")
+        logger.error(f"Could not find image at '{image_path_str}'. Exiting.")
         sys.exit(1)
         
     global_start_time = time.time()
@@ -45,7 +51,7 @@ def main():
     engine = OCREngine(models_dir="models")
     
     # 4. Prepare the Image
-    print(f"[3/4] Encoding target image: '{image_path_str}'...")
+    logger.info(f"[3/4] Encoding target image: '{image_path_str}'...")
     image_uri = encode_image(image_path_str)
     
     # 5. Determine Prompt
@@ -67,11 +73,11 @@ def main():
     inference_elapsed = time.time() - inference_start_time
     
     # 7. Stop Tracking and Output Results to Console
-    print("="*40)
-    print(f"               OCR RESULT ({mode})")
-    print("="*40)
-    print(markdown_result)
-    print("="*40 + "\n\n")
+    logger.info("="*40)
+    logger.info(f"               OCR RESULT ({mode})")
+    logger.info("="*40)
+    logger.info(f"\n{markdown_result}")
+    logger.info("="*40 + "\n")
     
     total_elapsed = time.time() - global_start_time
     monitor.stop_and_report(total_time=total_elapsed, inference_time=inference_elapsed)
@@ -79,8 +85,8 @@ def main():
     # 8. Auto-save the results
     docx_path = export_to_docx(markdown_result, image_path_str, mode=mode)
         
-    print(f"SUCCESS: Result saved to:")
-    print(f"      - {docx_path}")
+    logger.info("SUCCESS: Result saved to:")
+    logger.info(f"      - {docx_path}")
 
 if __name__ == "__main__":
     main()
