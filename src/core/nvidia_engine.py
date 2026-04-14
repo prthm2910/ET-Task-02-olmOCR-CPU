@@ -1,17 +1,20 @@
 import os
 import requests
 import base64
+import logging
 from dotenv import load_dotenv
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 class NvidiaEngine:
     def __init__(self, model_name=None):
         self.api_key = os.getenv("NVIDIA_API_KEY")
         self.model_name = model_name or os.getenv("NVIDIA_MODEL_NAME")
         self.invoke_url = os.getenv("NVIDIA_INVOKE_URL")
-        print(f"[DEBUG] NvidiaEngine initialized: model={self.model_name}, url={self.invoke_url}")
-        
+        logger.debug(f"NvidiaEngine initialized: model={self.model_name}, url={self.invoke_url}")
+
         if not self.api_key:
             raise ValueError("NVIDIA_API_KEY not found in environment variables.")
 

@@ -1,4 +1,5 @@
 import re
+import logging
 from src.utils.tag_parser import parse_ocr_tags
 import os
 from pathlib import Path
@@ -8,6 +9,8 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 import pypandoc
 import markdownify
 from src.utils.formatter import repair_markdown_table
+
+logger = logging.getLogger(__name__)
 
 def export_to_docx(content, input_path, mode, output_dir="data/output"):
     """
@@ -165,7 +168,7 @@ def export_to_docx(content, input_path, mode, output_dir="data/output"):
 
     # VALIDATION: If no rows were added to the table (besides header logic if any)
     if row_idx == -1 and mode not in ["General", "General Table"]:
-        print(f"[DEBUG] FAILED: No structured tags found in content for docx export.")
+        logger.error(f"FAILED: No structured tags found in content for docx export.")
         return None
 
     doc.save(output_path)

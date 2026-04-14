@@ -1,9 +1,12 @@
 import os
+import logging
 from huggingface_hub import hf_hub_download
 from dotenv import load_dotenv
 
 # Load .env to access repo IDs and filenames
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 def get_model_config():
     """Returns the current model configuration from environment variables or defaults."""
@@ -39,7 +42,7 @@ def download_models(models_dir="models"):
     """
     config = get_model_config()
     
-    print(f"--- Downloading Models to '{models_dir}' ---")
+    logger.info(f"--- Downloading Models to '{models_dir}' ---")
     
     mmproj_path = hf_hub_download(
         repo_id=config["mmproj_repo"],
