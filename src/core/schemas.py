@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Optional, List
 
 class PhotoFormSchema(BaseModel):
     photo_id: Optional[str] = Field(None, description="PHOTO ID #")
@@ -10,18 +10,15 @@ class PhotoFormSchema(BaseModel):
     where_town_city: Optional[str] = Field(None, description="Town/City")
     where_state: Optional[str] = Field(None, description="State")
     where_country: Optional[str] = Field(None, description="Country")
-    where_dont_know: bool = Field(False, description="I don't know where this was taken")
     
     when_year: Optional[str] = Field(None, description="Year")
     when_month: Optional[str] = Field(None, description="Month")
     when_day: Optional[str] = Field(None, description="Day")
-    when_dont_know: bool = Field(False, description="I don't know when this was taken")
     
     people_1: Optional[str] = Field(None, description="Person 1 name")
     people_2: Optional[str] = Field(None, description="Person 2 name")
     people_3: Optional[str] = Field(None, description="Person 3 name")
     people_4: Optional[str] = Field(None, description="Person 4 name")
-    people_dont_know: bool = Field(False, description="I don't know the people")
     
     describe_photo: Optional[str] = Field(None, description="Please DESCRIBE this photo")
     learn_more: Optional[str] = Field(None, description="Is there anything else to learn from this photo?")
