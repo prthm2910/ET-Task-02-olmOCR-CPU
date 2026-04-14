@@ -2,6 +2,7 @@ import sys
 import os
 import time
 import logging
+import json
 from pathlib import Path
 import argparse
 
@@ -10,6 +11,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.core.engine import OCREngine
 from src.core.inference import run_ocr_inference
+from src.core.schemas import PhotoFormSchema, HealthFormSchema, GeneralExtractionSchema
 from src.utils.image import encode_image
 from src.utils.tracking import ResourceMonitor
 from src.utils.exporter import export_to_docx
@@ -54,22 +56,34 @@ def main():
     logger.info(f"[3/4] Encoding target image: '{image_path_str}'...")
     image_uri = encode_image(image_path_str)
     
-    # 5. Determine Prompt
+    # 5. Determine Prompt and Schema
     if mode == "Photo_Form":
         prompt_text = get_photo_form_prompt()
+        schema_model = PhotoFormSchema
     elif mode == "Health_Form":
         prompt_text = get_health_form_prompt()
+        schema_model = HealthFormSchema
     else:
         prompt_text = get_general_prompt()
+        schema_model = GeneralExtractionSchema
 
     # 6. Run the Llama OCR Generation
     inference_start_time = time.time()
-    markdown_result = run_ocr_inference(engine, image_uri, prompt_text=prompt_text)
+    markdown_result = run_ocr_inference(engine, image_uri, prompt_text=prompt_text, schema_model=schema_model)
+    
     if mode == "General":
+        # Unbox the JSON to get the raw markdown
+        try:
+            parsed_json = json.loads(markdown_result)
+            markdown_result = parsed_json.get("markdown_content", markdown_result)
+        except json.JSONDecodeError:
+            logger.warning("Failed to parse JSON for General mode. Using raw output.")
+            
         import markdownify
         markdown_result = markdownify.markdownify(markdown_result, heading_style="ATX")
         from src.utils.formatter import repair_markdown_table
         markdown_result = repair_markdown_table(markdown_result)
+        
     inference_elapsed = time.time() - inference_start_time
     
     # 7. Stop Tracking and Output Results to Console

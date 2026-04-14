@@ -57,6 +57,6 @@ class OCREngine:
         elapsed = time.time() - model_start_time
         logger.info(f"      Model loaded in {format_time(elapsed)}.")
 
-    def create_chat_completion(self, messages):
+    def create_chat_completion(self, messages, response_format=None):
         """Pass-through function to the underlying llama.cpp chat engine."""
-        return self.llm.create_chat_completion(messages=messages)
+        return self.llm.create_chat_completion(messages=messages, response_format=response_format)
