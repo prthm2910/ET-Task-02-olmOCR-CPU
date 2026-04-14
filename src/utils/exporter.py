@@ -16,8 +16,7 @@ logger = logging.getLogger(__name__)
 def _add_ocr_to_doc(doc, content, mode):
     """Internal helper to add a single OCR result to an existing Document object."""
     if mode in ["General", "General Table"]:
-        md_content = markdownify.markdownify(content, heading_style="ATX")
-        md_content = repair_markdown_table(md_content)
+        md_content = repair_markdown_table(content)
         doc.add_paragraph(md_content)
         return doc
 
@@ -148,8 +147,7 @@ def export_to_docx(content, input_path, mode, output_dir="data/output"):
     output_path.parent.mkdir(parents=True, exist_ok=True)
     
     if mode in ["General", "General Table"]:
-        md_content = markdownify.markdownify(content, heading_style="ATX")
-        md_content = repair_markdown_table(md_content)
+        md_content = repair_markdown_table(content)
         pypandoc.convert_text(md_content, 'docx', format='md', outputfile=str(output_path))
         return output_path
 
@@ -182,8 +180,7 @@ def export_batch_to_docx(batch_data, mode, output_dir="data/output"):
         combined_md = ""
         for content, filename in batch_data:
             combined_md += f"# File: {filename}\n\n"
-            md = markdownify.markdownify(content, heading_style="ATX")
-            combined_md += repair_markdown_table(md)
+            combined_md += repair_markdown_table(content)
             combined_md += "\n\n---\n\n"
         
         pypandoc.convert_text(combined_md, 'docx', format='md', outputfile=str(output_path))

@@ -114,7 +114,6 @@ def process_single_image(engine, uploaded_file, mode, model_source, nvidia_model
                 except Exception:
                     pass
                     
-                raw_text = markdownify.markdownify(raw_text, heading_style="ATX")
                 raw_text = repair_markdown_table(raw_text)
             
             return {
