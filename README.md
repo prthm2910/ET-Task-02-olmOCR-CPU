@@ -53,9 +53,9 @@ streamlit run client/app.py
 ```
 
 ### 💻 Command Line Interface (CLI)
-Process individual images from the terminal:
+Run the automated digitization pipeline using the default hardcoded configuration:
 ```bash
-python src/main.py data/input/General/table-handwritten.jpg --mode General
+python src/main.py
 ```
 
 ### Modes

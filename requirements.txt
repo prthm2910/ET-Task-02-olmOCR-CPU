@@ -13,3 +13,4 @@ pandas
 pypandoc_binary
 markdownify
 python-dotenv
+pydantic>=2.0.0

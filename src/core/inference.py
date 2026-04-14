@@ -1,13 +1,18 @@
-from typing import Union
+import logging
+import json
+from typing import Union, Type
+from pydantic import BaseModel
 from src.core.engine import OCREngine
 from src.core.nvidia_engine import NvidiaEngine
 from src.utils.prompts import get_photo_form_prompt
+
+logger = logging.getLogger(__name__)
 
 MODEL_SPECIFIC_INSTRUCTIONS = {
     "meta/llama-3.2-90b-vision-instruct": "\n\n### CRITICAL: Output ONLY plain [TAGS]. DO NOT USE **BOLD** OR MARKDOWN. Start directly with [TITLE]."
 }
 
-def run_ocr_inference(engine: Union[OCREngine, NvidiaEngine], image_uri: str, prompt_text: str = None):
+def run_ocr_inference(engine: Union[OCREngine, NvidiaEngine], image_uri: str, prompt_text: str = None, schema_model: Type[BaseModel] = None):
     """
     Constructs the highly-specific chat payload and sends it 
     to the underlying generator (Local GGUF or NVIDIA API).
@@ -15,8 +20,18 @@ def run_ocr_inference(engine: Union[OCREngine, NvidiaEngine], image_uri: str, pr
     if prompt_text is None:
         prompt_text = get_photo_form_prompt()
 
-    print("[4/4] Starting OCR inference (Generating text from image)...")
+    logger.info("[4/4] Starting OCR inference (Generating structured JSON from image)...")
     
+    response_format = None
+    if schema_model:
+        response_format = {
+            "type": "json_schema",
+            "json_schema": {
+                "name": schema_model.__name__,
+                "schema": schema_model.model_json_schema()
+            }
+        }
+
     if isinstance(engine, NvidiaEngine):
         model_name = getattr(engine, "model_name", None)
         if model_name in MODEL_SPECIFIC_INSTRUCTIONS:
@@ -48,7 +63,7 @@ def run_ocr_inference(engine: Union[OCREngine, NvidiaEngine], image_uri: str, pr
             }
         ]
 
-    response = engine.create_chat_completion(messages=messages)
+    response = engine.create_chat_completion(messages=messages, response_format=response_format)
     
     # Drill down into OpenAI dict format
     return response["choices"][0]["message"]["content"]

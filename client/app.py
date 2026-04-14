@@ -1,13 +1,15 @@
-import streamlit as st
 import pandas as pd
 import pypandoc
 import markdownify
-import tempfile
 
+import tempfile
 import threading
+import json
 import time
 import os
 import sys
+
+import streamlit as st
 from streamlit.runtime.scriptrunner import add_script_run_ctx, get_script_run_ctx
 
 # Ensure the root directory is in the path to import src modules
@@ -22,6 +24,7 @@ from src.utils.renderer import parse_tags_to_html
 from src.utils.formatter import repair_markdown_table
 from src.utils.image import encode_image
 from src.utils.downloader import check_models, download_models
+from src.core.schemas import PhotoFormSchema, HealthFormSchema, GeneralExtractionSchema
 
 # Automatically download pandoc binaries if not found (needed for General Markdown export)
 try:
@@ -100,7 +103,7 @@ nvidia_model_choice = None
 if model_source == "NVIDIA API":
     nvidia_model_choice = st.radio(
         "Select NVIDIA Model:", 
-        ["Llama-4-Scout", "Mistral-Large"], 
+        ["LLaMA-3.2", "Mistral"], 
         horizontal=True
     )
 
@@ -161,7 +164,8 @@ if uploaded_file is not None:
                 else:
                     print("[DEBUG] Initializing NVIDIA Engine (API)...")
                     model_mapping = {
-                        "Mistral-Large": "mistralai/mistral-large-3-675b-instruct-2512",
+                        "Mistral": "mistralai/mistral-large-3-675b-instruct-2512",
+                        "LLaMA-3.2": "meta/llama-3.2-90b-vision-instruct",
                     }
                     # For other models like Llama-4-Scout, nvidia_model_name will be None, correctly falling back to the environment variable.
                     nvidia_model_name = model_mapping.get(nvidia_model_choice)
@@ -183,6 +187,14 @@ if uploaded_file is not None:
                 }
                 prompt_text = prompt_map.get(mode, get_general_prompt)()
                 
+                schema_map = {
+                    "Photo_Form": PhotoFormSchema,
+                    "Health_Form": HealthFormSchema,
+                    "General Table": GeneralExtractionSchema,
+                    "General": GeneralExtractionSchema
+                }
+                schema_model = schema_map.get(mode)
+                
                 print(f"[DEBUG] Prompt text retrieved (Length: {len(prompt_text)})")
                 
                 print("[DEBUG] Starting inference...")
@@ -190,7 +202,7 @@ if uploaded_file is not None:
                 
                 # Using a standard spinner instead of the complex thread for better reliability in UI rendering
                 with st.spinner("⏳ Model is processing image..."):
-                    raw_text = run_ocr_inference(engine, image_uri, prompt_text)
+                    raw_text = run_ocr_inference(engine, image_uri, prompt_text, schema_model=schema_model)
                 
                 elapsed = time.time() - start_time
                 print(f"[DEBUG] Raw response start: {raw_text[:200]}...")
@@ -201,6 +213,16 @@ if uploaded_file is not None:
                     st.stop()
 
                 if mode in ["General", "General Table"]:
+                    try:
+                        start = raw_text.find('{')
+                        end = raw_text.rfind('}')
+                        if start != -1 and end != -1 and end >= start:
+                            clean_text = raw_text[start:end+1]
+                            parsed = json.loads(clean_text)
+                            raw_text = parsed.get("markdown_content", raw_text)
+                    except Exception:
+                        pass
+                        
                     raw_text = markdownify.markdownify(raw_text, heading_style="ATX")
                     raw_text = repair_markdown_table(raw_text)
                 
