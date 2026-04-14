@@ -1,13 +1,15 @@
-import streamlit as st
 import pandas as pd
 import pypandoc
 import markdownify
-import tempfile
 
+import tempfile
 import threading
+import json
 import time
 import os
 import sys
+
+import streamlit as st
 from streamlit.runtime.scriptrunner import add_script_run_ctx, get_script_run_ctx
 
 # Ensure the root directory is in the path to import src modules
@@ -211,7 +213,6 @@ if uploaded_file is not None:
                     st.stop()
 
                 if mode in ["General", "General Table"]:
-                    import json
                     try:
                         start = raw_text.find('{')
                         end = raw_text.rfind('}')
