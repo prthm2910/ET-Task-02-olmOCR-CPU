@@ -23,6 +23,7 @@ from src.core.nvidia_engine import NvidiaEngine
 from src.core.inference import run_ocr_inference
 from src.utils.prompts import get_photo_form_prompt, get_health_form_prompt, get_general_prompt, get_general_table_prompt
 from src.utils.exporter import export_to_docx, export_batch_to_docx
+from src.utils.tag_parser import extract_json
 from src.utils.renderer import parse_tags_to_html
 from src.utils.formatter import repair_markdown_table
 from src.utils.image import encode_image
@@ -105,12 +106,9 @@ def process_single_image(engine, uploaded_file, mode, model_source, nvidia_model
 
             if mode in ["General", "General Table"]:
                 try:
-                    start = raw_text.find('{')
-                    end = raw_text.rfind('}')
-                    if start != -1 and end != -1 and end >= start:
-                        clean_text = raw_text[start:end+1]
-                        parsed = json.loads(clean_text)
-                        raw_text = parsed.get("markdown_content", raw_text)
+                    clean_text = extract_json(raw_text)
+                    parsed = json.loads(clean_text)
+                    raw_text = parsed.get("markdown_content", raw_text)
                 except Exception:
                     pass
                     
@@ -158,6 +156,8 @@ if "last_files_id" not in st.session_state:
     st.session_state.last_files_id = []
 if "batch_docx_path" not in st.session_state:
     st.session_state.batch_docx_path = None
+if "batch_filename" not in st.session_state:
+    st.session_state.batch_filename = None
 if "processing_active" not in st.session_state:
     st.session_state.processing_active = False
 
@@ -168,6 +168,7 @@ current_files_id = [(f.name, f.size) for f in uploaded_files] if uploaded_files 
 if st.session_state.last_mode != mode:
     st.session_state.batch_results = {}
     st.session_state.batch_docx_path = None
+    st.session_state.batch_filename = None
     st.session_state.last_mode = mode
     # We DON'T clear processing_active if we're just resetting mode, but usually it's False here anyway
 
@@ -175,6 +176,7 @@ if st.session_state.last_mode != mode:
 if st.session_state.last_files_id != current_files_id:
     st.session_state.batch_results = {}
     st.session_state.batch_docx_path = None
+    st.session_state.batch_filename = None
     st.session_state.last_files_id = current_files_id
     st.session_state.processing_active = False
 
@@ -263,6 +265,7 @@ if uploaded_files:
                 
                 if batch_data:
                     st.session_state.batch_docx_path = str(export_batch_to_docx(batch_data, mode))
+                    st.session_state.batch_filename = f"Batch_OCR_{mode}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
                 
                 st.session_state.processing_active = False
                 st.rerun()
@@ -309,7 +312,7 @@ if uploaded_files:
                     st.download_button(
                         label=f"📥 Download COMPLETE BATCH Result ({len(uploaded_files)} Files)",
                         data=f,
-                        file_name=f"Batch_OCR_{mode}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx",
+                        file_name=st.session_state.batch_filename,
                         mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                         use_container_width=True,
                         type="primary"
