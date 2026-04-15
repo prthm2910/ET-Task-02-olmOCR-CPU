@@ -15,11 +15,6 @@ logger = logging.getLogger(__name__)
 
 def _add_ocr_to_doc(doc, content, mode):
     """Internal helper to add a single OCR result to an existing Document object."""
-    if mode in ["General", "General Table"]:
-        md_content = repair_markdown_table(content)
-        doc.add_paragraph(md_content)
-        return doc
-
     table = doc.add_table(rows=0, cols=6)
     table.style = 'Table Grid'
     table.autofit = False

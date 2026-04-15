@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Optional, List
+from typing import Optional
 
 class PhotoFormSchema(BaseModel):
     photo_id: Optional[str] = Field(None, description="PHOTO ID #")
