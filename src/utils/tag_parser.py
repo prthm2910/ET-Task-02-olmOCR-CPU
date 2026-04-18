@@ -18,7 +18,7 @@ def parse_ocr_tags(raw_text, mode):
         data = json.loads(clean_text)
         blocks = []
         
-        # Helper to get values with fallbacks in case the LLM hallucinates description keys
+        # Helper to get values with fallbacks in case the LLM hallucinations
         def get_val(keys, default=""):
             for k in keys:
                 if k in data and data[k] is not None:
@@ -31,12 +31,11 @@ def parse_ocr_tags(raw_text, mode):
                 blocks.append({"type": "TITLE", "value": "PHOTO FORM"})
             
             blocks.append({"type": "SECTION_START", "label": "FORM INFORMATION"})
-            blocks.append({"type": "FIELD", "label": "PHOTO ID #", "value": get_val(["photo_id", "Photo ID", "PHOTO ID #", "Photo ID #"])})
+            blocks.append({"type": "FIELD", "label": "PHOTO ID #", "value": get_val(["photo_id", "Photo ID", "PHOTO ID #"])})
             blocks.append({"type": "FIELD", "label": "CONTRIBUTOR NAME", "value": get_val(["contributor_name", "Contributor Name", "CONTRIBUTOR NAME"])})
             blocks.append({"type": "BOX_TITLE", "label": "Give this photo a TITLE:", "value": title})
             
             blocks.append({"type": "SECTION_START", "label": "WHERE was this photo taken?"})
-            # Sometime LLMs aggregate the where fields
             where_agg = get_val(["Where was this photo taken?", "where_was_this_photo_taken"])
             blocks.append({"type": "FIELD", "label": "Neighborhood", "value": get_val(["where_neighborhood", "Neighborhood"]) or (where_agg if where_agg else "")})
             blocks.append({"type": "FIELD", "label": "Town/City", "value": get_val(["where_town_city", "Town/City"])})
@@ -44,8 +43,6 @@ def parse_ocr_tags(raw_text, mode):
                 {"label": "State", "value": get_val(["where_state", "State"])},
                 {"label": "Country", "value": get_val(["where_country", "Country"])}
             ]})
-            dk_where = get_val(["where_dont_know", "I don't know where this was taken", "I don't know"], False)
-            blocks.append({"type": "CHECK", "is_checked": bool(dk_where), "status": "[X]" if dk_where else "☐", "label": "I don't know"})
             
             blocks.append({"type": "SECTION_START", "label": "WHEN was this photo taken?"})
             when_agg = get_val(["When was this photo taken?", "when_was_this_photo_taken"])
@@ -54,8 +51,6 @@ def parse_ocr_tags(raw_text, mode):
                 {"label": "Month", "value": get_val(["when_month", "Month"])},
                 {"label": "Day", "value": get_val(["when_day", "Day"])}
             ]})
-            dk_when = get_val(["when_dont_know", "I don't know when this was taken", "I don't know"], False)
-            blocks.append({"type": "CHECK", "is_checked": bool(dk_when), "status": "[X]" if dk_when else "☐", "label": "I don't know"})
             
             blocks.append({"type": "SECTION_START", "label": "Name the PEOPLE in this photo:"})
             people_agg = get_val(["Name the PEOPLE in this photo", "Name the PEOPLE in this photo:", "people"])
@@ -63,10 +58,8 @@ def parse_ocr_tags(raw_text, mode):
             blocks.append({"type": "FIELD", "label": "2", "value": get_val(["people_2", "2", "Person 2 name"])})
             blocks.append({"type": "FIELD", "label": "3", "value": get_val(["people_3", "3", "Person 3 name"])})
             blocks.append({"type": "FIELD", "label": "4", "value": get_val(["people_4", "4", "Person 4 name"])})
-            dk_people = get_val(["people_dont_know", "I don't know the people", "I don't know"], False)
-            blocks.append({"type": "CHECK", "is_checked": bool(dk_people), "status": "[X]" if dk_people else "☐", "label": "I don't know"})
             
-            blocks.append({"type": "BOX_DESCRIBE", "label": "Please DESCRIBE this photo...", "value": get_val(["describe_photo", "Please DESCRIBE this photo And let us know why it is important to you", "Please DESCRIBE this photo and let us know why it is important to you"])})
+            blocks.append({"type": "BOX_DESCRIBE", "label": "Please DESCRIBE this photo...", "value": get_val(["describe_photo", "Please DESCRIBE this photo And let us know why it is important to you"])})
             blocks.append({"type": "BOX_LEARN", "label": "Is there anything about this photo...", "value": get_val(["learn_more", "Is there anything else to learn from this photo?"])})
             
             rev_1 = get_val(["reviewer_1_initials", "Reviewer #1 Initials"])
