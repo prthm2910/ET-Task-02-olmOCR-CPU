@@ -9,6 +9,9 @@ def setup_logger(level=logging.DEBUG):
     logger = logging.getLogger()
     logger.setLevel(level)
 
+    # Suppress noisy PIL/Pillow debug logging
+    logging.getLogger("PIL").setLevel(logging.WARNING)
+
     # Prevent duplicate handlers if called multiple times
     if not logger.handlers:
         # Create console handler with detailed format
