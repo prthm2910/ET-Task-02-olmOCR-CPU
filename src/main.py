@@ -71,7 +71,7 @@ def main():
 
     # 6. Run the Llama OCR Generation
     inference_start_time = time.time()
-    markdown_result : str|Any = run_ocr_inference(engine, image_uri, prompt_text=prompt_text, schema_model=schema_model)
+    markdown_result: str = run_ocr_inference(engine, image_uri, prompt_text=prompt_text, schema_model=schema_model)
     
     if mode == "General":
         # Unbox the JSON to get the raw markdown
