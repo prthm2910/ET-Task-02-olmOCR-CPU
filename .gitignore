@@ -8,8 +8,6 @@ Thumbs.db
 
 # Python Caches
 __pycache__/
-core/__pycache__/
-utils/__pycache__/
 *.py[cod]
 *.pyc
 *.cpython-*.pyc
