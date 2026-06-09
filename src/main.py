@@ -4,7 +4,9 @@ import time
 import logging
 import json
 from pathlib import Path
+import markdownify
 import argparse
+from typing import Any
 
 # Need to ensure the root directory is in the path to import src modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -69,7 +71,7 @@ def main():
 
     # 6. Run the Llama OCR Generation
     inference_start_time = time.time()
-    markdown_result = run_ocr_inference(engine, image_uri, prompt_text=prompt_text, schema_model=schema_model)
+    markdown_result : str|Any = run_ocr_inference(engine, image_uri, prompt_text=prompt_text, schema_model=schema_model)
     
     if mode == "General":
         # Unbox the JSON to get the raw markdown
@@ -79,7 +81,6 @@ def main():
         except json.JSONDecodeError:
             logger.warning("Failed to parse JSON for General mode. Using raw output.")
             
-        import markdownify
         markdown_result = markdownify.markdownify(markdown_result, heading_style="ATX")
         from src.utils.formatter import repair_markdown_table
         markdown_result = repair_markdown_table(markdown_result)
